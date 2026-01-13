@@ -1,0 +1,99 @@
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #fff3e6;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: 480px;
+  margin: 40px auto;
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 20px;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #888;
+  margin-bottom: 20px;
+}
+
+.mood-select {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.mood-select button {
+  flex: 1;
+  margin: 0 4px;
+  padding: 8px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  background: #ffe0b2;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.mood-select button:hover {
+  background: #ffcc80;
+  transform: translateY(-2px);
+}
+
+#selectedMood {
+  text-align: center;
+  margin: 10px 0;
+}
+
+textarea {
+  width: 100%;
+  height: 80px;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  padding: 10px;
+  resize: none;
+  box-sizing: border-box;
+}
+
+#saveBtn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border: none;
+  border-radius: 14px;
+  background: #ffb74d;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#saveBtn:hover {
+  background: #ffa726;
+}
+
+.diary {
+  background: #fff8e1;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 12px;
+  position: relative;
+}
+
+.diary .date {
+  font-size: 12px;
+  color: #999;
+}
+
+.delete {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  cursor: pointer;
+  color: #e57373;
+}

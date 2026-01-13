@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>倉鼠心情日記</title>
+<style>
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background-color: #FAF4EB;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    background-color: #fff;
+    border-radius: 15px;
+    padding: 30px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  h1 { text-align: center; font-size: 2em; margin-bottom: 10px; }
+  .subtitle { text-align: center; margin-bottom: 20px; color: #666; }
+  
+  .mood-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+  .mood-buttons button {
+    background-color: #FFD59E;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 15px;
+    cursor: pointer;
+    font-size: 1em;
+    transition: 0.2s;
+  }
+  .mood-buttons button.active { background-color: #FFB347; color: white; transform: scale(1.05); }
+  
+  textarea {
+    width: 100%;
+    height: 80px;
+    margin: 15px 0;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    font-size: 1em;
+    resize: none;
+    box-sizing: border-box;
+  }
+  .save-btn {
+    width: 100%;
+    background-color: #FFB347;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 1.1em;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .save-btn:hover { background-color: #e69a30; }
+
+  .entry {
+    background-color: #FFF6D1;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 8px;
+    position: relative;
+    cursor: pointer;
+    transition: 0.2s;
+    border: 2px solid transparent;
+  }
+  .entry:hover { border-color: #FFB347; }
+  .entry span.delete {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    cursor: pointer;
+    color: #FF4D4D;
+    font-weight: bold;
+    font-size: 1.2em;
+  }
+  
+  .date-display { text-align: center; font-weight: bold; margin: 15px 0; font-size: 1.1em; color: #555; }
+  
+  .calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px dashed #ccc;
+  }
+  .calendar div { padding: 10px 0; text-align: center; border-radius: 5px; font-size: 0.9em; }
+  .calendar div.today { background-color: #FFB347; color: white; font-weight: bold; }
+  .calendar div.logged { background-color: #FFD59E; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>🐹 倉鼠心情日記</h1>
+    <div class="subtitle">讓小倉鼠幫你記錄每天的心情</div>
+    
+    <div class="date-display" id="todayDate"></div>
+    
+    <div class="mood-buttons">
+      <button data-mood="開心" class="active">開心</button>
+      <button data-mood="普通">普通</button>
+      <button data-mood="難過">難過</button>
+      <button data-mood="生氣">生氣</button>
+      <button data-mood="好累">好累</button>
+      <button data-mood="鬱悶">鬱悶</button>
+      <button data-mood="煩躁">煩躁</button>
+    </div>
+    
+    <textarea id="diaryInput" placeholder="今天心情：開心，寫下你的日記..."></textarea>
+    <button class="save-btn" id="saveBtn">🐹 儲存日記</button>
+    
+    <div id="entries"></div>
+    <div class="calendar" id="calendar"></div>
+  </div>
+
+<script>
+  const today = new Date();
+  document.getElementById('todayDate').innerText = `今天日期：${today.getFullYear()} / ${today.getMonth()+1} / ${today.getDate()}`;
+
+  let selectedMood = '開心';
+  let editingIndex = null; // 用來記錄正在編輯哪一筆
+
+  // 心情按鈕切換
+  const moodBtns = document.querySelectorAll('.mood-buttons button');
+  moodBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      moodBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedMood = btn.dataset.mood;
+      updateDiaryLabel();
+    });
+  });
+
+  function updateDiaryLabel() {
+    const label = editingIndex !== null ? "編輯心情" : "今天心情";
+    document.getElementById('diaryInput').placeholder = `${label}：${selectedMood}，寫下你的內容...`;
+  }
+
+  const entriesDiv = document.getElementById('entries');
+  const diaryInput = document.getElementById('diaryInput');
+  const saveBtn = document.getElementById('saveBtn');
+
+  function loadEntries() {
+    const data = JSON.parse(localStorage.getItem('diaryEntries') || '[]');
+    entriesDiv.innerHTML = '';
+    
+    data.forEach((entry, idx) => {
+      const div = document.createElement('div');
+      div.className = 'entry';
+      // 點擊整塊區域進入編輯模式
+      div.onclick = () => startEdit(idx);
+      div.innerHTML = `
+        <strong>🐹 ${entry.mood}</strong> ${entry.text}<br>
+        <small style="color: #888;">${entry.date}</small>
+        <span class="delete" onclick="event.stopPropagation(); deleteEntry(${idx})">×</span>
+      `;
+      entriesDiv.appendChild(div);
+    });
+    buildCalendar();
+  }
+
+  // 開始編輯
+  function startEdit(idx) {
+    const data = JSON.parse(localStorage.getItem('diaryEntries') || '[]');
+    const entry = data[idx];
+    
+    editingIndex = idx;
+    selectedMood = entry.mood;
+    diaryInput.value = entry.text;
+    
+    // 更新按鈕狀態
+    moodBtns.forEach(b => {
+      b.classList.toggle('active', b.dataset.mood === selectedMood);
+    });
+    
+    saveBtn.innerText = "🐹 更新日記內容";
+    updateDiaryLabel();
+    diaryInput.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // 儲存或更新
+  saveBtn.addEventListener('click', () => {
+    const text = diaryInput.value.trim();
+    if (!text) return alert('請輸入日記內容');
+    
+    let data = JSON.parse(localStorage.getItem('diaryEntries') || '[]');
+    
+    if (editingIndex !== null) {
+      // 更新現有日記
+      data[editingIndex].mood = selectedMood;
+      data[editingIndex].text = text;
+      editingIndex = null;
+      saveBtn.innerText = "🐹 儲存日記";
+    } else {
+      // 新增日記
+      data.unshift({ 
+        date: new Date().toLocaleString(), 
+        mood: selectedMood, 
+        text 
+      });
+    }
+    
+    localStorage.setItem('diaryEntries', JSON.stringify(data));
+    diaryInput.value = '';
+    loadEntries();
+  });
+
+  function deleteEntry(idx) {
+    if(!confirm("確定要刪除這則心情嗎？")) return;
+    const data = JSON.parse(localStorage.getItem('diaryEntries') || '[]');
+    data.splice(idx, 1);
+    localStorage.setItem('diaryEntries', JSON.stringify(data));
+    
+    // 如果刪除的是正在編輯的那筆，要重置狀態
+    if (editingIndex === idx) {
+      editingIndex = null;
+      saveBtn.innerText = "🐹 儲存日記";
+      diaryInput.value = "";
+    }
+    
+    loadEntries();
+  }
+
+  // 日曆邏輯
+  function buildCalendar() {
+    const calendarDiv = document.getElementById('calendar');
+    const data = JSON.parse(localStorage.getItem('diaryEntries') || '[]');
+    calendarDiv.innerHTML = '';
+    
+    const daysInMonth = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate();
+    for (let i = 1; i <= daysInMonth; i++) {
+      const div = document.createElement('div');
+      div.innerText = i;
+      // 檢查日期格式（簡單檢查日期字串是否包含 " / 月 / 日"）
+      const searchStr = `${today.getMonth()+1} / ${i}`;
+      if (data.some(e => e.date.includes(searchStr))) {
+        div.classList.add('logged');
+      }
+      if (i === today.getDate()) div.classList.add('today');
+      calendarDiv.appendChild(div);
+    }
+  }
+
+  loadEntries();
+</script>
+</body>
